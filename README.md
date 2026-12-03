@@ -119,7 +119,8 @@ Pin bumps of this layer **automerge on patch and minor**, via the shared
 preset every consumer already extends. Major bumps never automerge.
 
 That is defensible because a release here is signed off before it exists: the canary
-exercises all ten workflows against `main`, and the release notes name every
+exercises the ten workflows it covers against `main` (all but `pr-labels.yml`, see
+[docs/canary.md](docs/canary.md)), and the release notes name every
 consumer-visible change. It is not a blanket "trust the robot" — it is trust in a
 specific, observed gate.
 
