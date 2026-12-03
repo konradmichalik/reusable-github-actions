@@ -6,6 +6,10 @@ A reusable workflow cannot test the working tree of the repository that defines 
 
 Excluded on purpose from `docs/inventory.md` and from `scripts/find-consumers.sh`'s output (see the `excluded_repos` list in that script) — pinning the canary would defeat its purpose.
 
+## What it does not cover
+
+`pr-labels.yml` runs on `pull_request`, so the canary needs a caller and a test pull request with a conventional commit title to exercise it (`fix: ...` should get `bug`, editing the title to `chore(deps): ...` should replace it with `dependencies`, `feat!: ...` should give `enhancement` and `breaking`). The canary has such a caller, but a pull request cannot be part of the scheduled run, so a change to `pr-labels.yml` is exercised by hand with a throwaway pull request there.
+
 ## Before merging a change to a reusable workflow
 
 Point the canary's caller workflows at the branch under test (edit the `@main` refs in `konradmichalik/reusable-github-actions-canary/.github/workflows/*.yml` temporarily, or dispatch with a ref override), run `canary.yml` via `workflow_dispatch`, and confirm it is green before merging. Full detail on what calls what, and why the release path is split into two separate manually-dispatched files rather than one automatic one, is in that repository's own README.

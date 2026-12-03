@@ -12,6 +12,8 @@ concurrency:
 jobs:
   labels:
     name: Label by title
+    # The token of a pull request from a fork is read-only, so there is nothing to do there.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

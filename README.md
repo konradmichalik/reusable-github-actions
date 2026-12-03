@@ -119,7 +119,8 @@ Pin bumps of this layer **automerge on patch and minor**, via the shared
 preset every consumer already extends. Major bumps never automerge.
 
 That is defensible because a release here is signed off before it exists: the canary
-exercises all ten workflows against `main`, and the release notes name every
+exercises the ten workflows it covers against `main` (all but `pr-labels.yml`, see
+[docs/canary.md](docs/canary.md)), and the release notes name every
 consumer-visible change. It is not a blanket "trust the robot" — it is trust in a
 specific, observed gate.
 
@@ -562,7 +563,7 @@ Labels a pull request from its conventional commit title, so that GitHub's gener
 name: PR labels
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
 
 jobs:
@@ -588,7 +589,8 @@ A title without a conventional prefix, or with another type, gets no label.
 
 - The type label follows the title: editing the title replaces it. `security` and `breaking` are only ever added, so a maintainer can also set them by hand and they stay.
 - Missing labels are created with a colour and description.
-- `pull_request_target` runs in the context of the base branch and has write access, which a plain `pull_request` event from a fork does not. That is safe here because the workflow has no checkout, so no pull request code runs, and the title only reaches the shell through an environment variable.
+- The caller uses `pull_request`, not `pull_request_target`. GitHub blocks `pull_request_target` by default in public repositories since 2 December 2026 ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2)): the run ends with `startup_failure` before any job starts. With `pull_request` the workflow file of the pull request itself is used and the job permissions of the caller apply, so the caller must grant `pull-requests: write` and `issues: write`, as in the example
+- Pull requests from forks are skipped: their token is read-only, so labels cannot be set there. Maintainers can label such a pull request by hand
 - The workflow does not decide the categories. Each repository keeps its own `.github/release.yml`, GitHub reads it from the repository itself. A starting point:
 
 ```yaml
