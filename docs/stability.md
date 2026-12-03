@@ -47,7 +47,8 @@ rule lives in the shared `konradmichalik/renovate-config` preset, so it is writt
 once rather than per repository.
 
 The justification is the canary, not optimism: a release is not tagged until the
-canary has exercised all ten workflows against the commit being tagged. A consumer
+canary has exercised the ten workflows it covers against the commit being tagged
+(everything except `pr-labels.yml`, which it does not cover yet, see `docs/canary.md`). A consumer
 automerging a patch is accepting a change that has already run against a real
 repository calling every workflow. A major bump, by definition, may change what a
 caller has to provide, so it always gets a human.
