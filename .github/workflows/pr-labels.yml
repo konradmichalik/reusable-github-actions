@@ -19,36 +19,37 @@ jobs:
       issues: write # create labels that do not exist yet
     steps:
       # No checkout: the pull request code is never fetched, only its title is read.
-      # The title is untrusted input and reaches the shell through the environment only.
+      # The title is untrusted input. It is read live, because a re-run keeps the event payload
+      # of the first run and would bring back the label of an older title.
       - name: Label pull request
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
+          PR_TITLE=$(gh pr view "$PR_NUMBER" --json title --jq '.title')
           pattern='^([a-z]+)(\(([^)]*)\))?(!)?:'
-          if ! [[ "$PR_TITLE" =~ $pattern ]]; then
-            echo "::notice::Title has no conventional commit prefix, no label set"
-            exit 0
+          kind=""
+          scope=""
+          breaking=""
+          if [[ "$PR_TITLE" =~ $pattern ]]; then
+            type="${BASH_REMATCH[1]}"
+            scope="${BASH_REMATCH[3]}"
+            breaking="${BASH_REMATCH[4]}"
+            case "$type" in
+              feat) kind=enhancement ;;
+              fix) kind=bug ;;
+              perf) kind=performance ;;
+              docs) kind=documentation ;;
+              chore)
+                if [ "$scope" = deps ]; then kind=dependencies; else kind=chore; fi
+                ;;
+              build | ci | test | refactor | style | release) kind=chore ;;
+            esac
           fi
-          type="${BASH_REMATCH[1]}"
-          scope="${BASH_REMATCH[3]}"
-          breaking="${BASH_REMATCH[4]}"
-
-          case "$type" in
-            feat) kind=enhancement ;;
-            fix) kind=bug ;;
-            perf) kind=performance ;;
-            docs) kind=documentation ;;
-            chore | build | ci | test | refactor | style | release)
-              if [ "$scope" = deps ]; then kind=dependencies; else kind=chore; fi
-              ;;
-            *)
-              echo "::notice::Unknown type '$type', no label set"
-              exit 0
-              ;;
-          esac
+          if [ -z "$kind" ]; then
+            echo "::notice::Title has no known conventional commit type, no type label set"
+          fi
 
           create_label() {
             case "$1" in
@@ -72,6 +73,10 @@ jobs:
               gh pr edit "$PR_NUMBER" --remove-label "$label"
             fi
           done
+
+          if [ -z "$kind" ]; then
+            exit 0
+          fi
 
           add="$kind"
           if [ "$scope" = security ]; then add="$add security"; fi

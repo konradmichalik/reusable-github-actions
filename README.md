@@ -621,9 +621,14 @@ changelog:
     - title: ⚙️ Dependencies
       labels:
         - dependencies
+    - title: Other changes
+      labels:
+        - '*'
 ```
 
 A pull request that has several of these labels appears in the first matching category, so `Breaking` and `Security fixes` come first.
+
+The last category with the wildcard `'*'` catches every pull request that matched none of the others, for example one with a title without a prefix. Without it such a pull request is missing from the release notes altogether.
 
 ## Security
 
