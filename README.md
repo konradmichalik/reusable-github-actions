@@ -3,7 +3,7 @@
 # Reusable GitHub Actions
 
 [![License](https://img.shields.io/github/license/konradmichalik/reusable-github-actions)](LICENSE)
-[![Workflows](https://img.shields.io/badge/workflows-10-green)]()
+[![Workflows](https://img.shields.io/badge/workflows-11-green)]()
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/konradmichalik/reusable-github-actions/badge)](https://securityscorecards.dev/viewer/?uri=github.com/konradmichalik/reusable-github-actions)
 
 </div>
@@ -39,6 +39,7 @@ Two consequences worth stating plainly, so nobody has to infer them:
 - [Mutation](#mutation)
 - [Release](#release)
 - [Release TYPO3](#release-typo3)
+- [PR labels](#pr-labels)
 - [Security](#security)
 - [OpenSSF Scorecard](#openssf-scorecard)
 - [Pages](#pages)
@@ -552,6 +553,77 @@ Input|Type| Required |Description
 `typo3-extension-key`|input| true    |TYPO3 extension key (as used in TER and GitHub repository name).
 `vendor-bundling`|input| false    |Bundle non-TYPO3 vendor libraries for classic mode before packaging. Requires `eliashaeussler/typo3-vendor-bundler` in `require-dev` and a `bundle` composer script. Defaults to `false`.
 `typo3-api-token`|secret| true    |TYPO3 API token with permission to upload to TER.
+
+## PR labels
+
+Labels a pull request from its conventional commit title, so that GitHub's generated release notes can group the changes. The release workflows use `generate_release_notes: true`, which sorts pull requests into the categories of the repository's `.github/release.yml` by label. Without labels everything ends up in one flat list.
+
+```yaml
+name: PR labels
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened]
+
+jobs:
+  labels:
+    uses: konradmichalik/reusable-github-actions/.github/workflows/pr-labels.yml@main
+    permissions:
+      pull-requests: write
+      issues: write
+```
+
+| Title | Label |
+|---|---|
+| `feat: ...` | `enhancement` |
+| `fix: ...` | `bug` |
+| `perf: ...` | `performance` |
+| `docs: ...` | `documentation` |
+| `chore(deps): ...` | `dependencies` |
+| `chore`, `build`, `ci`, `test`, `refactor`, `style`, `release` | `chore` |
+| any type with the scope `security`, for example `fix(security): ...` | the type label and `security` |
+| any type with `!`, for example `feat!: ...` or `fix(api)!: ...` | the type label and `breaking` |
+
+A title without a conventional prefix, or with another type, gets no label.
+
+- The type label follows the title: editing the title replaces it. `security` and `breaking` are only ever added, so a maintainer can also set them by hand and they stay.
+- Missing labels are created with a colour and description.
+- `pull_request_target` runs in the context of the base branch and has write access, which a plain `pull_request` event from a fork does not. That is safe here because the workflow has no checkout, so no pull request code runs, and the title only reaches the shell through an environment variable.
+- The workflow does not decide the categories. Each repository keeps its own `.github/release.yml`, GitHub reads it from the repository itself. A starting point:
+
+```yaml
+changelog:
+  exclude:
+    labels:
+      - duplicate
+      - invalid
+      - wontfix
+  categories:
+    - title: ⚡ Breaking
+      labels:
+        - breaking
+    - title: 🚨 Security fixes
+      labels:
+        - security
+    - title: 🚀 Improved
+      labels:
+        - enhancement
+        - performance
+    - title: 🚑 Fixed
+      labels:
+        - bug
+    - title: 📖 Documentation
+      labels:
+        - documentation
+    - title: 👷 Changed
+      labels:
+        - chore
+    - title: ⚙️ Dependencies
+      labels:
+        - dependencies
+```
+
+A pull request that has several of these labels appears in the first matching category, so `Breaking` and `Security fixes` come first.
 
 ## Security
 

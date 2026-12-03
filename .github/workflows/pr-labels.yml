@@ -1,0 +1,82 @@
+name: PR labels
+
+on:
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  labels:
+    name: Label by title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write # add and remove labels on the pull request
+      issues: write # create labels that do not exist yet
+    steps:
+      # No checkout: the pull request code is never fetched, only its title is read.
+      # The title is untrusted input and reaches the shell through the environment only.
+      - name: Label pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^([a-z]+)(\(([^)]*)\))?(!)?:'
+          if ! [[ "$PR_TITLE" =~ $pattern ]]; then
+            echo "::notice::Title has no conventional commit prefix, no label set"
+            exit 0
+          fi
+          type="${BASH_REMATCH[1]}"
+          scope="${BASH_REMATCH[3]}"
+          breaking="${BASH_REMATCH[4]}"
+
+          case "$type" in
+            feat) kind=enhancement ;;
+            fix) kind=bug ;;
+            perf) kind=performance ;;
+            docs) kind=documentation ;;
+            chore | build | ci | test | refactor | style | release)
+              if [ "$scope" = deps ]; then kind=dependencies; else kind=chore; fi
+              ;;
+            *)
+              echo "::notice::Unknown type '$type', no label set"
+              exit 0
+              ;;
+          esac
+
+          create_label() {
+            case "$1" in
+              enhancement) color=a2eeef; text="New feature or request" ;;
+              bug) color=d73a4a; text="Something is not working" ;;
+              performance) color=fbca04; text="Performance improvement" ;;
+              documentation) color=0075ca; text="Documentation only" ;;
+              dependencies) color=0366d6; text="Dependency update" ;;
+              chore) color=ededed; text="Maintenance, tooling and tests" ;;
+              security) color=b60205; text="Security fix" ;;
+              breaking) color=d93f0b; text="Breaking change" ;;
+            esac
+            gh label create "$1" --color "$color" --description "$text" > /dev/null 2>&1 || true
+          }
+
+          # The type labels follow the title when it is edited. security and breaking
+          # are only ever added, so a maintainer can also set them by hand.
+          current=$(gh pr view "$PR_NUMBER" --json labels --jq '.labels[].name')
+          for label in enhancement bug performance documentation dependencies chore; do
+            if [ "$label" != "$kind" ] && printf '%s\n' "$current" | grep -qx "$label"; then
+              gh pr edit "$PR_NUMBER" --remove-label "$label"
+            fi
+          done
+
+          add="$kind"
+          if [ "$scope" = security ]; then add="$add security"; fi
+          if [ -n "$breaking" ]; then add="$add breaking"; fi
+          for label in $add; do
+            create_label "$label"
+            gh pr edit "$PR_NUMBER" --add-label "$label"
+          done
