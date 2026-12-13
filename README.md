@@ -655,7 +655,7 @@ jobs:
 
 ## Documentation
 
-Checks documentation against the [repo-docs](https://github.com/konradmichalik/claude-docs-skills) standard: chapter layout under `docs/`, internal links and anchors, breadcrumbs, links into `docs/.concepts/`, `/docs export-ignore`, README and page length, the `CONTRIBUTING.md` skeleton, and whether every attribute, console command and extension setting has an entry. Then `markdownlint-cli2` with the house config. Findings appear as annotations on the pull request.
+Checks documentation against the [repo-docs](https://github.com/konradmichalik/claude-docs-skills) standard: chapter layout under `docs/`, internal links and anchors, breadcrumbs, links into `docs/.concepts/`, `/docs export-ignore`, README and page length, the `CONTRIBUTING.md` skeleton, and whether every attribute, console command and extension setting has an entry. Then `markdownlint-cli2` with the house config, skipping `vendor/`, `.Build/`, `docs/.concepts/` and test fixtures (any `Fixtures/` directory). Findings appear as annotations on the pull request.
 
 The checker and the lint config come from `konradmichalik/claude-docs-skills` at `tooling-ref`, so the skill and CI apply the same rules.
 

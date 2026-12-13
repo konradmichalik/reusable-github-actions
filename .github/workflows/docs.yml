@@ -71,5 +71,5 @@ jobs:
         continue-on-error: ${{ inputs.warn-only }}
         run: >-
           npx --yes markdownlint-cli2@0.23.2
-          "**/*.md" "#node_modules" "#vendor" "#.Build" "#docs/.concepts" "#.docs-tooling"
+          "**/*.md" "#node_modules" "#vendor" "#.Build" "#docs/.concepts" "#.docs-tooling" "#**/Fixtures"
           --config .docs-tooling/assets/.markdownlint-cli2.jsonc
