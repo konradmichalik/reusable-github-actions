@@ -5,9 +5,9 @@ name: Documentation
 # lengths, CONTRIBUTING.md order and coverage of attributes, console commands
 # and extension settings, then markdownlint with the house config.
 #
-# The checker and the lint config are taken from konradmichalik/claude-docs-skills,
+# The checker and the lint config are taken from konradmichalik/claude-repo-docs,
 # so the skill and CI share one copy. `tooling-ref` pins that repository to a
-# full commit SHA; bump it together with a new claude-docs-skills release.
+# full commit SHA; bump it together with a new claude-repo-docs release.
 
 on:
   workflow_call:
@@ -23,7 +23,7 @@ on:
         default: false
         type: boolean
       tooling-ref:
-        description: Commit SHA of konradmichalik/claude-docs-skills to take the checker from.
+        description: Commit SHA of konradmichalik/claude-repo-docs to take the checker from.
         required: false
         default: '7076bb50daddb8f9d20b7c85e41c7d68adeb4ea6' # 0.5.1
         type: string
@@ -48,7 +48,7 @@ jobs:
       - name: Checkout repo-docs tooling
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          repository: konradmichalik/claude-docs-skills
+          repository: konradmichalik/claude-repo-docs
           ref: ${{ inputs.tooling-ref }}
           path: .docs-tooling
           persist-credentials: false
