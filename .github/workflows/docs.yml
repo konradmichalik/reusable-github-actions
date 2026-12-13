@@ -25,7 +25,7 @@ on:
       tooling-ref:
         description: Commit SHA of konradmichalik/claude-docs-skills to take the checker from.
         required: false
-        default: '12036965767c04c310a191afd63801283bb32586' # 0.5.0
+        default: '7076bb50daddb8f9d20b7c85e41c7d68adeb4ea6' # 0.5.1
         type: string
 
 permissions: {}
