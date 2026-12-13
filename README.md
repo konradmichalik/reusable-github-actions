@@ -3,7 +3,7 @@
 # Reusable GitHub Actions
 
 [![License](https://img.shields.io/github/license/konradmichalik/reusable-github-actions)](LICENSE)
-[![Workflows](https://img.shields.io/badge/workflows-11-green)]()
+[![Workflows](https://img.shields.io/badge/workflows-12-green)]()
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/konradmichalik/reusable-github-actions/badge)](https://securityscorecards.dev/viewer/?uri=github.com/konradmichalik/reusable-github-actions)
 
 </div>
@@ -41,6 +41,7 @@ Two consequences worth stating plainly, so nobody has to infer them:
 - [Release TYPO3](#release-typo3)
 - [PR labels](#pr-labels)
 - [Security](#security)
+- [Documentation](#documentation)
 - [OpenSSF Scorecard](#openssf-scorecard)
 - [Pages](#pages)
 
@@ -89,7 +90,7 @@ procedure — in [`docs/stability.md`](docs/stability.md).
 
 ## Caller trigger convention
 
-Trigger CI-style workflows (`cgl.yml`, `cgl-test.yml`, `tests-php.yml`, `tests-typo3.yml`, `security.yml`) with:
+Trigger CI-style workflows (`cgl.yml`, `cgl-test.yml`, `tests-php.yml`, `tests-typo3.yml`, `security.yml`, `docs.yml`) with:
 
 ```yaml
 on:
@@ -169,6 +170,7 @@ block in the caller:
 | `cgl.yml`, `cgl-test.yml` | the workflow | yes |
 | `mutation-php.yml` | the workflow | yes |
 | `security.yml` | the workflow | yes |
+| `docs.yml` | the workflow | yes |
 | `scorecard.yml` | the workflow | no — a run publishes to the OpenSSF results API |
 | `release.yml`, `release-typo3.yml` | the workflow | no — see below |
 | `tests-php.yml`, `tests-typo3.yml` | **the caller** | up to you |
@@ -650,6 +652,32 @@ jobs:
     permissions:
       contents: read
 ```
+
+## Documentation
+
+Checks documentation against the [repo-docs](https://github.com/konradmichalik/claude-docs-skills) standard: chapter layout under `docs/`, internal links and anchors, breadcrumbs, links into `docs/.concepts/`, `/docs export-ignore`, README and page length, the `CONTRIBUTING.md` skeleton, and whether every attribute, console command and extension setting has an entry. Then `markdownlint-cli2` with the house config. Findings appear as annotations on the pull request.
+
+The checker and the lint config come from `konradmichalik/claude-docs-skills` at `tooling-ref`, so the skill and CI apply the same rules.
+
+```yaml
+name: Documentation
+on:
+  push:
+    branches: [main, 'renovate/**']
+  pull_request: ~
+
+jobs:
+  docs:
+    uses: konradmichalik/reusable-github-actions/.github/workflows/docs.yml@main
+    permissions:
+      contents: read
+```
+
+Input|Type| Required |Description
+-|-|----------|-
+`warn-only`|input| false    |Report errors as warnings and never fail. Defaults to `true`, for repositories not yet migrated to the standard. Set `false` once the checker reports no errors.
+`strict-coverage`|input| false    |Treat undocumented attributes, console commands and settings as errors. Defaults to `false`.
+`tooling-ref`|input| false    |Commit SHA of `claude-docs-skills` to take the checker from. Defaults to the SHA of its latest supported release.
 
 ## OpenSSF Scorecard
 

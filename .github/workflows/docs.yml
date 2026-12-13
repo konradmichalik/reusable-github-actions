@@ -1,0 +1,75 @@
+name: Documentation
+
+# Checks documentation against the repo-docs standard: chapter layout, internal
+# links and anchors, breadcrumbs, links into concepts, `/docs export-ignore`,
+# lengths, CONTRIBUTING.md order and coverage of attributes, console commands
+# and extension settings, then markdownlint with the house config.
+#
+# The checker and the lint config are taken from konradmichalik/claude-docs-skills,
+# so the skill and CI share one copy. `tooling-ref` pins that repository to a
+# full commit SHA; bump it together with a new claude-docs-skills release.
+
+on:
+  workflow_call:
+    inputs:
+      warn-only:
+        description: Report errors as warnings and never fail. Use during migration.
+        required: false
+        default: true
+        type: boolean
+      strict-coverage:
+        description: Treat undocumented attributes, console commands and settings as errors.
+        required: false
+        default: false
+        type: boolean
+      tooling-ref:
+        description: Commit SHA of konradmichalik/claude-docs-skills to take the checker from.
+        required: false
+        default: '12036965767c04c310a191afd63801283bb32586' # 0.5.0
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout repo-docs tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: konradmichalik/claude-docs-skills
+          ref: ${{ inputs.tooling-ref }}
+          path: .docs-tooling
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            assets/.markdownlint-cli2.jsonc
+          sparse-checkout-cone-mode: false
+
+      - name: Check structure, links and coverage
+        env:
+          WARN_ONLY: ${{ inputs.warn-only }}
+          STRICT_COVERAGE: ${{ inputs.strict-coverage }}
+        run: |
+          set -- --format github
+          if [ "$WARN_ONLY" = "true" ]; then set -- "$@" --warn-only; fi
+          if [ "$STRICT_COVERAGE" = "true" ]; then set -- "$@" --strict-coverage; fi
+          python3 .docs-tooling/scripts/check-docs . "$@"
+
+      - name: Lint Markdown
+        continue-on-error: ${{ inputs.warn-only }}
+        run: >-
+          npx --yes markdownlint-cli2@0.23.2
+          "**/*.md" "#node_modules" "#vendor" "#.Build" "#docs/.concepts" "#.docs-tooling"
+          --config .docs-tooling/assets/.markdownlint-cli2.jsonc
