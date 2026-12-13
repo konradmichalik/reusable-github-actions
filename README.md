@@ -655,9 +655,9 @@ jobs:
 
 ## Documentation
 
-Checks documentation against the [repo-docs](https://github.com/konradmichalik/claude-docs-skills) standard: chapter layout under `docs/`, internal links and anchors, breadcrumbs, links into `docs/.concepts/`, `/docs export-ignore`, README and page length, the `CONTRIBUTING.md` skeleton, and whether every attribute, console command and extension setting has an entry. Then `markdownlint-cli2` with the house config. Findings appear as annotations on the pull request.
+Checks documentation against the [repo-docs](https://github.com/konradmichalik/claude-repo-docs) standard: chapter layout under `docs/`, internal links and anchors, breadcrumbs, links into `docs/.concepts/`, `/docs export-ignore`, README and page length, the `CONTRIBUTING.md` skeleton, and whether every attribute, console command and extension setting has an entry. Then `markdownlint-cli2` with the house config. Findings appear as annotations on the pull request.
 
-The checker and the lint config come from `konradmichalik/claude-docs-skills` at `tooling-ref`, so the skill and CI apply the same rules.
+The checker and the lint config come from `konradmichalik/claude-repo-docs` at `tooling-ref`, so the skill and CI apply the same rules.
 
 ```yaml
 name: Documentation
@@ -677,7 +677,7 @@ Input|Type| Required |Description
 -|-|----------|-
 `warn-only`|input| false    |Report errors as warnings and never fail. Defaults to `true`, for repositories not yet migrated to the standard. Set `false` once the checker reports no errors.
 `strict-coverage`|input| false    |Treat undocumented attributes, console commands and settings as errors. Defaults to `false`.
-`tooling-ref`|input| false    |Commit SHA of `claude-docs-skills` to take the checker from. Defaults to the SHA of its latest supported release.
+`tooling-ref`|input| false    |Commit SHA of `claude-repo-docs` to take the checker from. Defaults to the SHA of its latest supported release.
 
 ## OpenSSF Scorecard
 
