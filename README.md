@@ -39,6 +39,7 @@ Two consequences worth stating plainly, so nobody has to infer them:
 - [Mutation](#mutation)
 - [Release](#release)
 - [Release TYPO3](#release-typo3)
+- [Translations](#translations)
 - [PR labels](#pr-labels)
 - [Security](#security)
 - [Documentation](#documentation)
@@ -90,7 +91,7 @@ procedure — in [`docs/stability.md`](docs/stability.md).
 
 ## Caller trigger convention
 
-Trigger CI-style workflows (`cgl.yml`, `cgl-test.yml`, `tests-php.yml`, `tests-typo3.yml`, `security.yml`, `docs.yml`) with:
+Trigger CI-style workflows (`cgl.yml`, `cgl-test.yml`, `tests-php.yml`, `tests-typo3.yml`, `translations.yml`, `security.yml`, `docs.yml`) with:
 
 ```yaml
 on:
@@ -556,6 +557,44 @@ Input|Type| Required |Description
 `typo3-extension-key`|input| true    |TYPO3 extension key (as used in TER and GitHub repository name).
 `vendor-bundling`|input| false    |Bundle non-TYPO3 vendor libraries for classic mode before packaging. Requires `eliashaeussler/typo3-vendor-bundler` in `require-dev` and a `bundle` composer script. Defaults to `false`.
 `typo3-api-token`|secret| true    |TYPO3 API token with permission to upload to TER.
+
+## Translations
+
+Checks the translation files and keys of a TYPO3 extension with [`move-elevator/typo3-translation-validator`](https://github.com/move-elevator/typo3-translation-validator). The workflow installs the validator at run time and runs `composer lint:translations` of the calling repository, so the extension defines which commands and which fail level apply. The validator is not added to `composer.json`, which keeps it out of the test matrix. It needs TYPO3 13.4 or 14.3.
+
+```yaml
+name: Translations
+on:
+  push:
+    branches: [main, 'renovate/**']
+  pull_request: ~
+
+jobs:
+    translations:
+        uses: konradmichalik/reusable-github-actions/.github/workflows/translations.yml@main
+        permissions:
+            contents: read
+```
+
+Input|Type| Required |Description
+-|-|----------|-
+`php-version`|input| false    |PHP version to run the check with. Defaults to `8.5`.
+`validator-version`|input| false    |Composer constraint for `move-elevator/typo3-translation-validator`. Defaults to `^0.1`.
+
+The calling repository needs a script `lint:translations` in its root `composer.json`, for example:
+
+```json
+{
+    "scripts": {
+        "lint:translations": [
+            "typo3 translations:validate my_extension --fail-on=error",
+            "typo3 translations:orphans my_extension --include-missing --fail-on=any"
+        ]
+    }
+}
+```
+
+The install step runs `composer require --no-security-blocking`, because Composer's advisory blocking (`audit.block-insecure`) otherwise stops the new resolution on TYPO3 core. That is the same trade-off as `--no-audit` in `tests-typo3.yml`, limited to this one step. The calling repository has to support TYPO3 13.4 or 14.3.
 
 ## PR labels
 

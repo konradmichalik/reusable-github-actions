@@ -1,0 +1,59 @@
+name: Translations
+
+# Runs `composer lint:translations` of the calling TYPO3 extension. The validator
+# is installed here and not in the extension's composer.json, so it does not
+# constrain the extension's test matrix. It needs TYPO3 13.4 or 14.3.
+
+on:
+  workflow_call:
+    inputs:
+      php-version:
+        description: 'PHP version to run the check with'
+        required: false
+        default: '8.5'
+        type: string
+      validator-version:
+        description: 'Composer constraint for move-elevator/typo3-translation-validator'
+        required: false
+        default: '^0.1'
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-translations-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  translations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ inputs.php-version }}
+          tools: composer:v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install Composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      # Resolving again trips Composer's advisory blocking on TYPO3 core, like --no-audit in tests-typo3.yml.
+      # Only this step skips the check, the committed composer config stays as it is.
+      - name: Install translation validator
+        env:
+          VALIDATOR_VERSION: ${{ inputs.validator-version }}
+        run: |
+          composer config allow-plugins.move-elevator/composer-translation-validator true
+          composer require --dev "move-elevator/typo3-translation-validator:${VALIDATOR_VERSION}" -W --no-security-blocking --no-interaction
+
+      - name: Validate translations
+        run: composer lint:translations
